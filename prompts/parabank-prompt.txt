@@ -1,0 +1,195 @@
+# Playwright MCP Server Prompt Notes - ParaBank
+
+## Navigation Scenario: Visit ParaBank
+
+### Scenario 1: Basic Navigation
+- Start the Playwright MCP server.
+- Use the MCP client to send a navigation command to `https://parabank.parasoft.com`.
+- Verify that the page loads successfully (status 200).
+
+### Scenario 2: Homepage Content Verification
+- After navigating to `https://parabank.parasoft.com`, verify the presence of the login form.
+- Check that the homepage banner is visible.
+- Ensure that key sections (e.g., "Solutions", "About Us", "Services") are present in the navigation menu.
+
+### Scenario 3: Login Functionality
+- Navigate to the login page (should be on the homepage).
+- Test invalid login credentials and verify error message appears.
+- Test valid login credentials and verify successful login.
+- Verify that account information is displayed after successful login.
+
+### Scenario 4: Registration Flow
+- Click on the "Register" link.
+- Fill out the registration form with required information.
+- Submit the form and verify successful account creation.
+- Attempt to register with an existing username and verify error message.
+
+### Scenario 5: Account Services Navigation
+- Login with valid credentials.
+- Navigate through different account services:
+  - Open New Account
+  - Account Overview
+  - Transfer Funds
+  - Bill Pay
+  - Find Transactions
+  - Update Contact Info
+- Verify each page loads with the correct content.
+
+### Scenario 6: Transaction Flow
+- Login with valid credentials.
+- Navigate to "Transfer Funds".
+- Complete a fund transfer between accounts.
+- Verify success message and updated balances.
+
+### Scenario 7: Bill Payment Process
+- Login with valid credentials.
+- Navigate to "Bill Pay" section.
+- Fill out payee information and payment details.
+- Submit payment and verify confirmation.
+
+### Scenario 8: Logout Functionality
+- Login with valid credentials.
+- Click on "Log Out" link.
+- Verify successful logout and redirection to login page.
+- Attempt to access secure pages after logout and verify redirection.
+
+### Scenario 9: Accessibility Testing
+- Capture accessibility snapshot of the homepage using MCP server's snapshot capability.
+- Verify ARIA landmarks are properly defined (header, main, navigation, footer).
+- Check that all images have appropriate alt text.
+- Verify proper heading hierarchy (h1, h2, etc.).
+- Test keyboard navigation through:
+  - Login form
+  - Navigation menu
+  - Registration form
+  - Account services links
+- Verify color contrast ratios meet WCAG standards.
+- Check that form inputs have associated labels.
+- Ensure interactive elements have proper focus states.
+
+---
+
+## Test Data Suggestions
+
+### Login Credentials
+- Username: `john` / Password: `demo`
+- Invalid Username: `invaliduser` / Password: `wrongpassword`
+
+### Registration Data
+- First Name: `Test`
+- Last Name: `User`
+- Address: `123 Test St`
+- City: `Testville`
+- State: `CA`
+- Zip Code: `12345`
+- Phone: `555-123-4567`
+- SSN: `123-45-6789`
+- Username: `testuser_[timestamp]` (use timestamp to ensure uniqueness)
+- Password: `Password123`
+
+### Transfer Data
+- Amount: `100.00`
+- From Account: (Select first available account)
+- To Account: (Select second available account)
+
+### Bill Pay Data
+- Payee Name: `Electric Company`
+- Address: `456 Power Dr`
+- City: `Energyville`
+- State: `NY`
+- Zip Code: `54321`
+- Phone: `555-987-6543`
+- Account: `12345`
+- Amount: `75.00`
+
+---
+
+## Playwright Sample Test Framework Creation
+
+### Steps to Create a Playwright Test Framework
+1. Initialize a new Node.js project:
+   - `npm init -y`
+2. Install Playwright:
+   - `npm install --save-dev playwright`
+3. (Optional) Install Playwright Test Runner:
+   - `npm install --save-dev @playwright/test`
+4. Create a basic test file, e.g., `example.spec.ts`:
+   ```typescript
+   import { test, expect } from '@playwright/test';
+
+   test('basic test', async ({ page }) => {
+     await page.goto('https://www.cnn.com');
+     await expect(page).toHaveTitle(/CNN/);
+   });
+   ```
+5. Add a test script to `package.json`:
+   ```json
+   "scripts": {
+     "test": "npx playwright test"
+   }
+   ```
+6. Run the tests:
+   - `npm test`
+
+### Sample Folder Structure
+```
+my-playwright-project/
+  ├── tests/
+  │     └── example.spec.ts
+  ├── package.json
+  └── playwright.config.ts
+```
+
+### Additional Recommendations
+- Use `playwright.config.ts` to configure browsers, test retries, and base URLs.
+- Organize tests in the `tests/` folder and use page objects for maintainability.
+- Integrate with CI/CD for automated test execution.
+
+### Enhanced Recommendations: Page Object Model & Reusable Login
+
+- Use the Page Object Model (POM) pattern to encapsulate page structure and actions in separate classes (e.g., `LoginPage`, `HomePage`, `AccountPage`).
+- Place page object files in a `page-objects/` directory for maintainability and reusability.
+- Implement a reusable login method in the `LoginPage` class, e.g., `async login(username: string, password: string)`.
+- In your tests, import and use the `LoginPage` object to perform login steps, reducing code duplication.
+- Example structure:
+  ```
+  my-playwright-project/
+    ├── page-objects/
+    │     └── LoginPage.ts
+    ├── tests/
+    │     └── login.spec.ts
+    ├── package.json
+    └── playwright.config.ts
+  ```
+- Example `LoginPage.ts`:
+  ```typescript
+  import { Page } from '@playwright/test';
+
+  export class LoginPage {
+    constructor(private page: Page) {}
+
+    async goto() {
+      await this.page.goto('https://parabank.parasoft.com');
+    }
+
+    async login(username: string, password: string) {
+      await this.page.fill('input[name="username"]', username);
+      await this.page.fill('input[name="password"]', password);
+      await this.page.click('input[type="submit"]');
+    }
+  }
+  ```
+- Example usage in a test:
+  ```typescript
+  import { test } from '@playwright/test';
+  import { LoginPage } from '../page-objects/LoginPage';
+
+  test('user can log in', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login('john', 'demo');
+    // Add assertions here
+  });
+  ```
+- Apply the POM pattern for other flows (registration, account services, etc.) for scalable and maintainable tests.
+
